@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#0f3d2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bandeja IA">
+<title>Bandeja IA</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#0b1f18; --surface:#123026; --surface2:#18402f; --border:#24543f;
+  --text:#eef6f1; --muted:#9fbfb0; --faint:#6d8f80;
+  --accent:#d4f04a; --accent-ink:#0b1f18; --ok:#5fd38d; --warn:#f2b84b; --bad:#ef6a5b;
+  --radius:16px; --radius-sm:10px;
+  --safe-b:env(safe-area-inset-bottom,0px); --safe-t:env(safe-area-inset-top,0px);
+}
+html,body{background:var(--bg);color:var(--text);font-family:'Outfit',system-ui,sans-serif;font-size:15px;line-height:1.5;-webkit-tap-highlight-color:transparent}
+body{min-height:100vh;padding-top:var(--safe-t)}
+button{font-family:inherit;cursor:pointer}
+input,select,textarea{font-family:inherit;font-size:16px}
+.hidden{display:none!important}
+
+header.top{display:flex;align-items:center;gap:10px;padding:14px 16px 6px}
+header.top img{width:34px;height:34px;border-radius:9px}
+header.top h1{font-size:20px;font-weight:800;letter-spacing:-.3px}
+header.top h1 span{color:var(--accent)}
+header.top .pill{margin-left:auto;font-size:12px;color:var(--muted);border:1px solid var(--border);padding:3px 10px;border-radius:99px}
+
+main{padding:8px 16px calc(96px + var(--safe-b));max-width:640px;margin:0 auto}
+.view{display:none;animation:fade .2s ease}
+.view.active{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1}}
+
+h2{font-size:22px;font-weight:700;margin:6px 0 4px}
+.sub{color:var(--muted);font-size:14px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px;margin-bottom:12px}
+.card h3{font-size:16px;font-weight:600;margin-bottom:8px}
+.label{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--faint);font-weight:600;margin:16px 0 8px}
+
+.shots{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.shot{background:var(--surface);border:1.5px solid var(--border);border-radius:var(--radius-sm);padding:12px 6px;text-align:center;color:var(--text);font-size:13px;font-weight:600}
+.shot .ico{font-size:22px;display:block;margin-bottom:2px}
+.shot.sel{border-color:var(--accent);background:var(--surface2);box-shadow:0 0 0 1px var(--accent) inset}
+
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:none;border-radius:12px;padding:14px;font-size:16px;font-weight:700}
+.btn-accent{background:var(--accent);color:var(--accent-ink)}
+.btn-ghost{background:transparent;color:var(--text);border:1.5px solid var(--border)}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px}
+.row>*{flex:1}
+
+.tips{font-size:13px;color:var(--muted);padding-left:18px}
+.tips li{margin:3px 0}
+
+#preview-wrap{position:relative;border-radius:var(--radius);overflow:hidden;background:#000;margin-top:12px}
+#preview{width:100%;max-height:52vh;display:block}
+
+.progress{height:8px;background:var(--surface2);border-radius:99px;overflow:hidden;margin:10px 0 6px}
+.progress>div{height:100%;width:0;background:var(--accent);transition:width .2s}
+.status{font-size:13px;color:var(--muted);text-align:center}
+
+/* Resultado */
+.score-hero{display:flex;align-items:center;gap:16px}
+.ring{position:relative;width:118px;height:118px;flex:none}
+.ring svg{transform:rotate(-90deg)}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring .num b{font-size:36px;font-weight:800;line-height:1}
+.ring .num small{font-size:11px;color:var(--muted)}
+.score-hero .meta h3{font-size:19px;margin-bottom:2px}
+.badge{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--surface2);color:var(--accent);border:1px solid var(--border);margin:2px 4px 2px 0}
+.metric{display:grid;grid-template-columns:1fr auto;gap:2px 10px;margin:10px 0}
+.metric .n{font-size:14px;font-weight:500}
+.metric .v{font-size:13px;color:var(--muted);text-align:right}
+.metric .bar{grid-column:1/-1;height:6px;background:var(--surface2);border-radius:99px;overflow:hidden}
+.metric .bar>div{height:100%;border-radius:99px}
+.metric .hint{grid-column:1/-1;font-size:12px;color:var(--faint)}
+.frames{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;scroll-snap-type:x mandatory}
+.frames figure{flex:none;width:72%;scroll-snap-align:start}
+.frames img{width:100%;border-radius:var(--radius-sm);display:block}
+.frames figcaption{font-size:12px;color:var(--muted);margin-top:4px;text-align:center}
+ul.clean{list-style:none}
+ul.clean li{padding:8px 0;border-bottom:1px solid var(--border);font-size:14px}
+ul.clean li:last-child{border-bottom:none}
+ul.clean li b{display:block;font-size:14px}
+.good::before{content:"✓ ";color:var(--ok);font-weight:700}
+.fix::before{content:"→ ";color:var(--warn);font-weight:700}
+.note{font-size:12px;color:var(--faint);margin-top:8px}
+
+/* ScoreCard */
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.stat{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);padding:10px;text-align:center}
+.stat b{display:block;font-size:24px;font-weight:800;color:var(--accent)}
+.stat span{font-size:12px;color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px}
+.chip{flex:none;font-size:13px;padding:6px 12px;border-radius:99px;border:1px solid var(--border);background:var(--surface);color:var(--text)}
+.chip.sel{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:600}
+.hist-item{display:flex;align-items:center;gap:12px;padding:10px;background:var(--surface);border:1px solid var(--border);border-radius:var(--radius-sm);margin-bottom:8px;width:100%;color:var(--text);text-align:left}
+.hist-item img{width:56px;height:56px;object-fit:cover;border-radius:8px;background:#000}
+.hist-item .t{flex:1}
+.hist-item .t b{font-size:15px}
+.hist-item .t small{display:block;color:var(--muted);font-size:12px}
+.hist-item .s{font-size:22px;font-weight:800}
+.empty{text-align:center;color:var(--muted);padding:30px 10px}
+#chart{width:100%;height:170px;display:block}
+
+/* Coach */
+#chat{display:flex;flex-direction:column;gap:10px;min-height:40vh;margin-bottom:12px}
+.msg{max-width:86%;padding:10px 14px;border-radius:16px;font-size:15px;white-space:pre-wrap;word-wrap:break-word}
+.msg.user{align-self:flex-end;background:var(--accent);color:var(--accent-ink);border-bottom-right-radius:4px}
+.msg.bot{align-self:flex-start;background:var(--surface);border:1px solid var(--border);border-bottom-left-radius:4px}
+.chat-bar{position:fixed;left:0;right:0;bottom:calc(64px + var(--safe-b));padding:8px 16px;background:var(--bg);border-top:1px solid var(--border)}
+.chat-bar .inner{display:flex;gap:8px;max-width:640px;margin:0 auto}
+.chat-bar textarea{flex:1;resize:none;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;max-height:110px}
+.chat-bar button{width:48px;border:none;border-radius:12px;background:var(--accent);color:var(--accent-ink);font-size:20px;font-weight:800}
+.suggest{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+
+/* Formularios */
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:600;margin-bottom:6px}
+.field input,.field select{width:100%;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:var(--radius-sm);padding:11px 12px}
+.field .hint{font-size:12px;color:var(--faint);margin-top:5px}
+.field .hint a{color:var(--accent)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--border);border-radius:var(--radius-sm);padding:3px}
+.seg button{flex:1;border:none;background:none;color:var(--muted);padding:8px;border-radius:8px;font-size:14px;font-weight:600}
+.seg button.sel{background:var(--surface2);color:var(--accent)}
+
+/* Navegación */
+nav.tabs{position:fixed;left:0;right:0;bottom:0;display:flex;background:#0d261d;border-top:1px solid var(--border);padding-bottom:var(--safe-b);z-index:10}
+nav.tabs button{flex:1;background:none;border:none;color:var(--faint);padding:9px 0 10px;font-size:11px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav.tabs button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+nav.tabs button.sel{color:var(--accent)}
+
+.drill{padding:10px 0;border-bottom:1px solid var(--border)}
+.drill:last-child{border-bottom:none}
+.drill b{font-size:15px}
+.drill p{font-size:14px;color:var(--muted)}
+.drill .reps{font-size:12px;color:var(--accent);font-weight:600}
+.spinner{width:18px;height:18px;border:2.5px solid currentColor;border-right-color:transparent;border-radius:50%;animation:spin .7s linear infinite;display:inline-block}
+@keyframes spin{to{transform:rotate(360deg)}}
+.toast{position:fixed;left:50%;bottom:calc(84px + var(--safe-b));transform:translateX(-50%);background:var(--text);color:var(--bg);padding:10px 16px;border-radius:12px;font-size:14px;font-weight:600;z-index:50;max-width:90vw}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <img src="icon-192.png" alt="">
+  <h1>Bandeja <span>IA</span></h1>
+  <div class="pill" id="mode-pill">Modo local</div>
+</header>
+
+<main>
+  <!-- ═════════ ANALIZAR ═════════ -->
+  <section class="view active" id="v-analyze">
+    <div id="analyze-setup">
+      <h2>Analiza tu golpe</h2>
+      <p class="sub">Elegí el golpe, grabá o subí un video y recibí tu score con recomendaciones.</p>
+
+      <div class="label">1 · Tipo de golpe</div>
+      <div class="shots" id="shot-grid"></div>
+
+      <div class="label">2 · Video</div>
+      <div class="row">
+        <button class="btn btn-accent" id="btn-record">● Grabar</button>
+        <button class="btn btn-ghost" id="btn-upload">⇪ Subir</button>
+      </div>
+      <input type="file" id="file-record" accept="video/*" capture="environment" class="hidden">
+      <input type="file" id="file-upload" accept="video/*" class="hidden">
+
+      <div class="card" style="margin-top:12px">
+        <h3>Para un buen análisis</h3>
+        <ul class="tips">
+          <li>Cámara fija (apoyada o en trípode) a 4–6 m, de costado o en diagonal.</li>
+          <li>Que se vea el cuerpo completo, de pies a cabeza, y la pala.</li>
+          <li>Clip corto: 3–10 segundos con el golpe completo (preparación → impacto → terminación).</li>
+          <li>Buena luz y una sola persona en cuadro.</li>
+        </ul>
+      </div>
+    </div>
+
+    <div id="analyze-run" class="hidden">
+      <h2 id="run-title">Analizando…</h2>
+      <div id="preview-wrap">
+        <video id="preview" playsinline muted preload="auto"></video>
+        <canvas id="overlay" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none"></canvas>
+      </div>
+      <div class="progress"><div id="prog"></div></div>
+      <div class="status" id="status">Preparando…</div>
+      <button class="btn btn-ghost" style="margin-top:14px" id="btn-cancel">Cancelar</button>
+    </div>
+
+    <div id="analyze-result" class="hidden"></div>
+  </section>
+
+  <!-- ═════════ SCORECARD ═════════ -->
+  <section class="view" id="v-scorecard">
+    <h2>ScoreCard</h2>
+    <p class="sub">Tu historial y progreso por golpe.</p>
+    <div class="stats" id="stats"></div>
+    <div class="chips" id="sc-filter"></div>
+    <div class="card"><h3>Evolución</h3><svg id="chart" viewBox="0 0 320 170" preserveAspectRatio="none"></svg></div>
+    <div id="history"></div>
+  </section>
+
+  <!-- ═════════ ENTRENAR ═════════ -->
+  <section class="view" id="v-train">
+    <h2>Entrenamiento</h2>
+    <p class="sub">Ejercicios por golpe y sesiones generadas con IA según tus análisis.</p>
+    <button class="btn btn-accent" id="btn-ai-session">✦ Generar sesión con IA</button>
+    <div id="ai-session" style="margin-top:12px"></div>
+    <div class="chips" id="train-filter" style="margin-top:12px"></div>
+    <div class="card" id="drills"></div>
+  </section>
+
+  <!-- ═════════ COACH ═════════ -->
+  <section class="view" id="v-coach">
+    <h2>Coach Vito</h2>
+    <p class="sub">Tu entrenador IA: técnica, táctica y estrategia. Conoce tus últimos análisis.</p>
+    <div class="suggest" id="suggest"></div>
+    <div id="chat"></div>
+    <div style="height:70px"></div>
+  </section>
+
+  <!-- ═════════ AJUSTES ═════════ -->
+  <section class="view" id="v-settings">
+    <h2>Ajustes</h2>
+    <p class="sub">Todo se guarda solo en este teléfono.</p>
+    <div class="card">
+      <div class="field"><label>Tu nombre</label><input id="set-name" placeholder="Ej: Juako"></div>
+      <div class="field"><label>Mano dominante</label>
+        <div class="seg" id="set-hand"><button data-v="right">Diestro</button><button data-v="left">Zurdo</button></div>
+      </div>
+      <div class="field"><label>Nivel</label>
+        <select id="set-level">
+          <option value="iniciacion">Iniciación</option>
+          <option value="intermedio">Intermedio</option>
+          <option value="avanzado">Avanzado</option>
+          <option value="competicion">Competición</option>
+        </select>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Inteligencia artificial</h3>
+      <div class="field">
+        <label>Clave de API de Claude (opcional)</label>
+        <input id="set-key" type="password" placeholder="sk-ant-..." autocomplete="off">
+        <div class="hint">Sin clave, el análisis funciona igual en modo local (detección de postura y métricas en el teléfono). Con clave, se suma la evaluación visual del coach IA, el chat y las sesiones IA. Obtenela en <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a>.</div>
+      </div>
+      <button class="btn btn-accent" id="btn-save">Guardar</button>
+    </div>
+    <div class="card">
+      <h3>Datos</h3>
+      <div class="row">
+        <button class="btn btn-ghost" id="btn-export">Exportar</button>
+        <button class="btn btn-ghost" id="btn-wipe" style="color:var(--bad)">Borrar todo</button>
+      </div>
+    </div>
+    <p class="note" style="text-align:center">Bandeja IA v1.0 · Scores orientativos basados en visión por computadora.</p>
+  </section>
+</main>
+
+<div class="chat-bar hidden" id="chat-bar">
+  <div class="inner">
+    <textarea id="chat-input" rows="1" placeholder="Preguntale al coach…"></textarea>
+    <button id="chat-send" aria-label="Enviar">↑</button>
+  </div>
+</div>
+
+<nav class="tabs">
+  <button data-v="v-analyze" class="sel"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/></svg>Analizar</button>
+  <button data-v="v-scorecard"><svg viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>ScoreCard</button>
+  <button data-v="v-train"><svg viewBox="0 0 24 24"><path d="M6 6v12M18 6v12M3 9v6M21 9v6M6 12h12"/></svg>Entrenar</button>
+  <button data-v="v-coach"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>Coach</button>
+  <button data-v="v-settings"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Ajustes</button>
+</nav>
+
+<script>
+"use strict";
+/* ════════════════════════════════════════════════════════════
+   CONFIGURACIÓN
+   ════════════════════════════════════════════════════════════ */
+const AI_MODEL = "claude-sonnet-5-5";
+const MP_VER = "0.10.14";
+const MP_BASE = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${MP_VER}`;
+const POSE_MODEL = "https://storage.googleapis.com/mediapipe-models/pose_landmarker/pose_landmarker_lite/float16/1/pose_landmarker_lite.task";
+const SAMPLE_FPS = 12;      // cuadros por segundo analizados
+const MAX_SECONDS = 15;     // duración máxima analizada
+
+// Rangos ideales [min, max] y tolerancia (distancia a la que el puntaje llega a 0).
+// height: altura de la muñeca respecto del hombro, en "torsos" (+ = arriba del hombro)
+// speed:  velocidad pico de la muñeca en torsos/segundo
+// rotation: variación del ancho de hombros (proxy de giro de tronco), 0–1
+// follow: recorrido de la muñeca tras el impacto, en torsos
+// balance: oscilación lateral de la cabeza alrededor del impacto (menor = mejor)
+const SHOTS = {
+  derecha: { name:"Derecha", ico:"🎾", desc:"golpe de fondo de derecha (drive)",
+    ideal:{ elbow:[110,165,50], knee:[15,45,25], height:[-0.7,0.3,0.6], rotation:[0.25,1,0.25], speed:[6,60,5], follow:[0.8,6,0.7], balance:[0,0.12,0.2] } },
+  reves:   { name:"Revés", ico:"↩️", desc:"golpe de fondo de revés",
+    ideal:{ elbow:[110,170,50], knee:[15,45,25], height:[-0.7,0.3,0.6], rotation:[0.25,1,0.25], speed:[5,60,5], follow:[0.7,6,0.7], balance:[0,0.12,0.2] } },
+  volea:   { name:"Volea", ico:"✋", desc:"volea en la red (golpe corto, sin bote)",
+    ideal:{ elbow:[90,150,45], knee:[15,45,25], height:[-0.3,0.6,0.6], rotation:[0.1,1,0.2], speed:[3,60,3], follow:[0.2,1.2,0.6], balance:[0,0.1,0.2] } },
+  bandeja: { name:"Bandeja", ico:"🍽️", desc:"bandeja (golpe por encima de la cabeza con efecto cortado, de control)",
+    ideal:{ elbow:[110,165,45], knee:[10,40,25], height:[0.6,1.6,0.6], rotation:[0.25,1,0.25], speed:[5,60,5], follow:[0.6,5,0.6], balance:[0,0.14,0.2] } },
+  vibora:  { name:"Víbora", ico:"🐍", desc:"víbora (golpe alto lateral con efecto cortado-lateral, más agresivo que la bandeja)",
+    ideal:{ elbow:[110,170,45], knee:[10,40,25], height:[0.4,1.4,0.6], rotation:[0.3,1,0.25], speed:[7,60,6], follow:[0.8,6,0.7], balance:[0,0.15,0.2] } },
+  globo:   { name:"Globo", ico:"🌈", desc:"globo (golpe defensivo alto y profundo)",
+    ideal:{ elbow:[120,178,45], knee:[20,55,25], height:[-1.3,0,0.6], rotation:[0.15,1,0.2], speed:[3,60,3], follow:[0.8,6,0.7], balance:[0,0.12,0.2] } },
+  dejada:  { name:"Dejada", ico:"🪶", desc:"dejada (golpe suave que muere cerca de la red)",
+    ideal:{ elbow:[100,160,45], knee:[20,55,25], height:[-0.5,0.8,0.6], rotation:[0.05,1,0.15], speed:[2,12,6], follow:[0.2,1.2,0.6], balance:[0,0.1,0.2] } },
+  remate:  { name:"Remate", ico:"💥", desc:"remate (smash potente por encima de la cabeza)",
+    ideal:{ elbow:[150,180,40], knee:[10,45,25], height:[1.0,2.4,0.6], rotation:[0.3,1,0.25], speed:[8,80,6], follow:[1,7,0.8], balance:[0,0.18,0.2] } },
+  remate3: { name:"Remate x3", ico:"🔥", desc:"serie de 3 remates seguidos (se evalúa también la regularidad)", multi:3,
+    ideal:{ elbow:[150,180,40], knee:[10,45,25], height:[1.0,2.4,0.6], rotation:[0.3,1,0.25], speed:[8,80,6], follow:[1,7,0.8], balance:[0,0.18,0.2] } },
+};
+
+const METRICS = {
+  speed:    { name:"Velocidad de brazo", w:.20, unit:"", fmt:v=>v.toFixed(1)+" t/s", hint:"Aceleración de la muñeca al impacto" },
+  elbow:    { name:"Extensión del codo", w:.15, fmt:v=>Math.round(v)+"°", hint:"Ángulo hombro-codo-muñeca al impactar" },
+  knee:     { name:"Flexión de piernas", w:.15, fmt:v=>Math.round(v)+"°", hint:"Cuánto flexionás las rodillas en el golpe" },
+  height:   { name:"Punto de impacto", w:.15, fmt:v=>(v>=0?"+":"")+v.toFixed(2), hint:"Altura de la muñeca vs. hombro (en torsos)" },
+  rotation: { name:"Giro de tronco", w:.15, fmt:v=>Math.round(v*100)+"%", hint:"Rotación de hombros durante el golpe" },
+  follow:   { name:"Terminación", w:.10, fmt:v=>v.toFixed(2), hint:"Recorrido del brazo después del impacto" },
+  balance:  { name:"Equilibrio", w:.10, fmt:v=>v.toFixed(2), hint:"Estabilidad de la cabeza (menos es mejor)" },
+};
+
+const DRILLS = {
+  derecha:[
+    {n:"Sombra con pausa", d:"Hacé el gesto sin bola y frená 2 s en preparación, impacto y terminación. Fijá la pala atrás antes de que bote la bola.", r:"3 × 15 gestos"},
+    {n:"Drive al cruce", d:"Con un compañero tirando desde la red, pegá derechas cruzadas buscando la zona entre el cuadro de saque y el fondo.", r:"4 × 12 bolas"},
+    {n:"Piernas primero", d:"Bajá el centro de gravedad antes de golpear; tocá el suelo con la mano libre tras cada golpe para forzar la flexión.", r:"3 × 10 bolas"}],
+  reves:[
+    {n:"Hombro adelante", d:"Girá el hombro dominante hacia la bola en la preparación; la pala sale desde el hombro contrario.", r:"3 × 15 gestos"},
+    {n:"Revés paralelo", d:"Bolas lanzadas al revés; pegá paralelo apuntando a la pared lateral contraria.", r:"4 × 10 bolas"},
+    {n:"Mano libre", d:"Sujetá el cuello de la pala con la mano libre durante la preparación y soltala justo antes del impacto.", r:"3 × 12 bolas"}],
+  volea:[
+    {n:"Volea de bloqueo", d:"Pala delante del cuerpo, sin swing: solo bloqueá y dirigí. Paso hacia delante con la pierna contraria.", r:"4 × 15 bolas"},
+    {n:"Muro rápido", d:"Contra una pared a 3 m, voleá sin dejar caer la bola alternando derecha y revés.", r:"3 × 60 s"},
+    {n:"Split-step", d:"Pequeño salto de reacción justo cuando el rival golpea; luego volea dirigida a los pies.", r:"3 × 12 bolas"}],
+  bandeja:[
+    {n:"Perfil y brazo guía", d:"Ponete de perfil, brazo libre señalando la bola, pala detrás de la cabeza. Impacto delante, cortando la bola.", r:"3 × 12 bolas"},
+    {n:"Bandeja a la reja", d:"Desde globos, colocá la bandeja profunda cerca de la reja lateral, sin buscar potencia.", r:"4 × 10 bolas"},
+    {n:"Recuperar la red", d:"Tras cada bandeja, avanzá 2 pasos a posición de volea.", r:"3 × 8 bolas"}],
+  vibora:[
+    {n:"Impacto lateral", d:"Golpeá la bola a la altura del hombro, al costado del cuerpo, con efecto lateral-cortado.", r:"3 × 12 bolas"},
+    {n:"Víbora a la esquina", d:"Buscá que la bola toque pared de fondo y lateral (salida baja).", r:"4 × 10 bolas"},
+    {n:"Muñeca activa", d:"Sombras enfatizando la pronación de la muñeca al final del gesto.", r:"3 × 15 gestos"}],
+  globo:[
+    {n:"Globo a la línea", d:"Desde el fondo, globo alto buscando que bote en el último metro.", r:"4 × 10 bolas"},
+    {n:"Abrir la cara", d:"Pala con la cara abierta y terminación alta por encima del hombro contrario.", r:"3 × 12 bolas"},
+    {n:"Globo tras pared", d:"Dejá pasar la bola tras la pared de fondo y salí con globo.", r:"3 × 10 bolas"}],
+  dejada:[
+    {n:"Toque suave", d:"Desde media pista, dejá la bola justo pasada la red; el gesto es corto y frenado.", r:"4 × 10 bolas"},
+    {n:"Disfraz", d:"Prepará como una bandeja y en el último momento frená para dejar.", r:"3 × 8 bolas"},
+    {n:"Zona objetivo", d:"Marcá un cuadro de 1 m tras la red y contá aciertos.", r:"5 × 10 bolas"}],
+  remate:[
+    {n:"Salto y extensión", d:"Paso cruzado atrás, salto y golpe con el brazo totalmente extendido en el punto más alto.", r:"3 × 10 bolas"},
+    {n:"Remate por 3", d:"Remate potente buscando que la bola salga por la pared lateral.", r:"4 × 8 bolas"},
+    {n:"Lanzamiento de pelota", d:"Lanzá una pelota de tenis lo más lejos posible imitando el gesto: misma cadena cinética.", r:"3 × 10 lanzamientos"}],
+  remate3:[
+    {n:"Serie encadenada", d:"Tres globos seguidos, tres remates; recuperá posición entre cada uno.", r:"5 series"},
+    {n:"Regularidad", d:"Mismo gesto en los 3: cuidá que el punto de impacto no baje por cansancio.", r:"4 series"},
+    {n:"Pies rápidos", d:"Entre remates, pasos laterales cortos y volver al centro.", r:"4 series"}],
+};
+
+/* ════════════════════════════════════════════════════════════
+   ESTADO Y ALMACENAMIENTO
+   ════════════════════════════════════════════════════════════ */
+const store = {
+  get(k, d){ try{ const v = localStorage.getItem("bj_"+k); return v==null ? d : JSON.parse(v); }catch{ return d; } },
+  set(k, v){ try{ localStorage.setItem("bj_"+k, JSON.stringify(v)); return true; }catch{ return false; } },
+};
+let settings = Object.assign({ name:"", hand:"right", level:"intermedio", key:"" }, store.get("settings", {}));
+let history = store.get("history", []);
+let chatLog = store.get("chat", []);
+let selShot = "derecha";
+let cancelled = false;
+let landmarker = null, mpTs = 0;
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function toast(t){ const d=document.createElement("div"); d.className="toast"; d.textContent=t; document.body.appendChild(d); setTimeout(()=>d.remove(), 2600); }
+function scoreColor(s){ return s>=75 ? "var(--ok)" : s>=50 ? "var(--accent)" : s>=35 ? "var(--warn)" : "var(--bad)"; }
+function saveHistory(){
+  // Si el almacenamiento se llena, se eliminan imágenes de los análisis más antiguos.
+  while(!store.set("history", history)){
+    const old = history.find(h => h.frame);
+    if(!old) break;
+    old.frame = null;
+  }
+}
+function updatePill(){ $("#mode-pill").textContent = settings.key ? "IA activa" : "Modo local"; }
+
+/* ════════════════════════════════════════════════════════════
+   NAVEGACIÓN
+   ════════════════════════════════════════════════════════════ */
+document.querySelectorAll("nav.tabs button").forEach(b => b.onclick = () => go(b.dataset.v));
+function go(id){
+  document.querySelectorAll(".view").forEach(v => v.classList.toggle("active", v.id === id));
+  document.querySelectorAll("nav.tabs button").forEach(b => b.classList.toggle("sel", b.dataset.v === id));
+  $("#chat-bar").classList.toggle("hidden", id !== "v-coach");
+  if(id === "v-scorecard") renderScorecard();
+  if(id === "v-train") renderTrain();
+  if(id === "v-coach") renderChat();
+  window.scrollTo(0,0);
+}
+
+/* ════════════════════════════════════════════════════════════
+   ANALIZAR: selección de golpe y video
+   ════════════════════════════════════════════════════════════ */
+function renderShotGrid(){
+  $("#shot-grid").innerHTML = Object.entries(SHOTS).map(([k,s]) =>
+    `<button class="shot ${k===selShot?"sel":""}" data-k="${k}"><span class="ico">${s.ico}</span>${s.name}</button>`).join("");
+  document.querySelectorAll(".shot").forEach(b => b.onclick = () => { selShot = b.dataset.k; renderShotGrid(); });
+}
+$("#btn-record").onclick = () => $("#file-record").click();
+$("#btn-upload").onclick = () => $("#file-upload").click();
+["#file-record","#file-upload"].forEach(id => $(id).onchange = e => {
+  const f = e.target.files[0]; e.target.value = "";
+  if(f) analyze(f);
+});
+$("#btn-cancel").onclick = () => { cancelled = true; };
+
+function setProgress(p, msg){ $("#prog").style.width = Math.round(p*100)+"%"; if(msg) $("#status").textContent = msg; }
+function showStage(s){
+  $("#analyze-setup").classList.toggle("hidden", s!=="setup");
+  $("#analyze-run").classList.toggle("hidden", s!=="run");
+  $("#analyze-result").classList.toggle("hidden", s!=="result");
+  window.scrollTo(0,0);
+}
+
+/* ════════════════════════════════════════════════════════════
+   DETECCIÓN DE POSTURA (MediaPipe, en el dispositivo)
+   ════════════════════════════════════════════════════════════ */
+async function getLandmarker(){
+  if(landmarker) return landmarker;
+  const vision = await import(`${MP_BASE}/vision_bundle.mjs`);
+  const files = await vision.FilesetResolver.forVisionTasks(`${MP_BASE}/wasm`);
+  const opts = d => ({ baseOptions:{ modelAssetPath:POSE_MODEL, delegate:d }, runningMode:"VIDEO", numPoses:1,
+    minPoseDetectionConfidence:.5, minPosePresenceConfidence:.5, minTrackingConfidence:.5 });
+  try { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts("GPU")); }
+  catch { landmarker = await vision.PoseLandmarker.createFromOptions(files, opts("CPU")); }
+  return landmarker;
+}
+
+function seek(video, t){
+  return new Promise(res => {
+    const done = () => { video.removeEventListener("seeked", done); res(); };
+    video.addEventListener("seeked", done);
+    video.currentTime = t;
+    setTimeout(done, 1500); // seguridad por si "seeked" no llega
+  });
+}
+function loadVideo(video, file){
+  return new Promise((res, rej) => {
+    video.onloadeddata = () => res();
+    video.onerror = () => rej(new Error("No se pudo leer el video. Probá con otro formato (MP4/MOV)."));
+    video.src = URL.createObjectURL(file);
+    video.load();
+  });
+}
+
+const BONES = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28],[27,31],[28,32]];
+function drawSkeleton(ctx, lm, w, h, hl){
+  if(!lm) return;
+  ctx.lineWidth = Math.max(2, w/180); ctx.lineCap = "round";
+  for(const [a,b] of BONES){
+    if(lm[a].v < .4 || lm[b].v < .4) continue;
+    ctx.strokeStyle = (hl && (hl.includes(a) && hl.includes(b))) ? "#d4f04a" : "rgba(255,255,255,.85)";
+    ctx.beginPath(); ctx.moveTo(lm[a].x*w, lm[a].y*h); ctx.lineTo(lm[b].x*w, lm[b].y*h); ctx.stroke();
+  }
+  ctx.fillStyle = "#d4f04a";
+  for(const i of [0,11,12,13,14,15,16,23,24,25,26,27,28]){
+    if(lm[i].v < .4) continue;
+    ctx.beginPath(); ctx.arc(lm[i].x*w, lm[i].y*h, Math.max(3,w/130), 0, 7); ctx.fill();
+  }
+}
+
+/* ════════════════════════════════════════════════════════════
+   MÉTRICAS BIOMECÁNICAS
+   ════════════════════════════════════════════════════════════ */
+const dist = (a,b,ar) => Math.hypot((a.x-b.x)*ar, a.y-b.y);
+function angle(a,b,c,ar){ // ángulo en b, en grados
+  const v1 = {x:(a.x-b.x)*ar, y:a.y-b.y}, v2 = {x:(c.x-b.x)*ar, y:c.y-b.y};
+  const cos = (v1.x*v2.x+v1.y*v2.y) / (Math.hypot(v1.x,v1.y)*Math.hypot(v2.x,v2.y) || 1);
+  return Math.acos(Math.max(-1, Math.min(1, cos))) * 180/Math.PI;
+}
+const mid = (a,b) => ({x:(a.x+b.x)/2, y:(a.y+b.y)/2, v:Math.min(a.v,b.v)});
+const median = arr => { const s=[...arr].sort((a,b)=>a-b); return s.length ? s[Math.floor(s.length/2)] : 0; };
+const std = arr => { if(arr.length<2) return 0; const m=arr.reduce((a,b)=>a+b,0)/arr.length; return Math.sqrt(arr.reduce((a,b)=>a+(b-m)**2,0)/arr.length); };
+
+function scoreMetric(v, [lo, hi, tol]){
+  if(v >= lo && v <= hi) return 100;
+  const d = v < lo ? lo - v : v - hi;
+  return Math.max(0, Math.round(100 * (1 - d/tol)));
+}
+
+function computeMetrics(frames, ar, hand, shotKey){
+  // Índices del lado dominante (MediaPipe usa la izquierda/derecha de la persona)
+  const R = hand === "right";
+  const S = R ? {sh:12,el:14,wr:16} : {sh:11,el:13,wr:15};
+  const valid = frames.filter(f => f.lm);
+  if(valid.length < 6) throw new Error("No se detectó bien a la persona. Asegurate de que se vea el cuerpo completo y con buena luz.");
+
+  const torso = median(valid.map(f => dist(mid(f.lm[11],f.lm[12]), mid(f.lm[23],f.lm[24]), ar))) || .25;
+
+  // Velocidad de la muñeca dominante (torsos/segundo), suavizada
+  const sp = frames.map((f,i) => {
+    if(i===0 || !f.lm || !frames[i-1].lm) return 0;
+    const a = frames[i-1].lm[S.wr], b = f.lm[S.wr];
+    if(a.v < .3 || b.v < .3) return 0;
+    return dist(a,b,ar) / torso / (f.t - frames[i-1].t);
+  });
+  const speed = sp.map((_,i) => (sp[i-1]||sp[i]) * .25 + sp[i]*.5 + (sp[i+1]||sp[i]) * .25);
+
+  // Impactos: picos de velocidad separados al menos 0,8 s
+  const n = SHOTS[shotKey].multi || 1;
+  const order = speed.map((v,i)=>[v,i]).sort((a,b)=>b[0]-a[0]);
+  const peaks = [];
+  for(const [v,i] of order){
+    if(v <= 0) break;
+    if(peaks.every(p => Math.abs(frames[p].t - frames[i].t) > .8)) peaks.push(i);
+    if(peaks.length >= n) break;
+  }
+  if(!peaks.length) throw new Error("No se detectó el movimiento del brazo. Grabá el golpe completo y con la pala visible.");
+  peaks.sort((a,b)=>a-b);
+
+  const near = (i, f) => { // cuadro válido más cercano a i
+    for(let d=0; d<4; d++){ for(const j of [i-d,i+d]) if(frames[j] && frames[j].lm && f(frames[j].lm)) return frames[j].lm; }
+    return null;
+  };
+  const one = (pi) => {
+    const t0 = frames[pi].t;
+    const win = frames.filter(f => f.lm && Math.abs(f.t - t0) <= .6);
+    const lmI = near(pi, l => l[S.sh].v>.3 && l[S.el].v>.3 && l[S.wr].v>.3) || frames[pi].lm || valid[0].lm;
+
+    const elbow = angle(lmI[S.sh], lmI[S.el], lmI[S.wr], ar);
+    const kneeAngles = win.map(f => {
+      const l = f.lm, a = [];
+      if(l[23].v>.3 && l[25].v>.3 && l[27].v>.3) a.push(angle(l[23],l[25],l[27],ar));
+      if(l[24].v>.3 && l[26].v>.3 && l[28].v>.3) a.push(angle(l[24],l[26],l[28],ar));
+      return a.length ? a.reduce((x,y)=>x+y,0)/a.length : null;
+    }).filter(v => v != null);
+    const knee = kneeAngles.length ? 180 - Math.min(...kneeAngles) : 20;
+    const height = (lmI[S.sh].y - lmI[S.wr].y) / torso;
+    const shW = win.map(f => Math.abs(f.lm[11].x - f.lm[12].x)*ar / torso);
+    const rotation = shW.length ? (Math.max(...shW) - Math.min(...shW)) / (Math.max(...shW) || 1) : 0;
+    const after = frames.filter(f => f.lm && f.t > t0 && f.t <= t0 + .45);
+    const follow = after.length ? Math.max(...after.map(f => dist(f.lm[S.wr], lmI[S.wr], ar))) / torso : 0;
+    const balance = std(win.map(f => f.lm[0].x*ar)) / torso;
+    return { speed: speed[pi], elbow, knee, height, rotation, follow, balance };
+  };
+
+  const per = peaks.map(one);
+  const avg = {};
+  for(const k of Object.keys(METRICS)) avg[k] = per.reduce((s,m)=>s+m[k],0) / per.length;
+
+  const ideal = SHOTS[shotKey].ideal, scores = {};
+  let total = 0;
+  for(const [k,m] of Object.entries(METRICS)){ scores[k] = scoreMetric(avg[k], ideal[k]); total += scores[k]*m.w; }
+  let consistency = null;
+  if(n > 1){
+    const each = per.map(m => Object.entries(METRICS).reduce((s,[k,mm]) => s + scoreMetric(m[k], ideal[k])*mm.w, 0));
+    consistency = Math.max(0, Math.round(100 - std(each)*3));
+    total = total*.85 + consistency*.15;
+  }
+  return { values:avg, scores, score:Math.round(total), impacts:peaks.map(p=>frames[p].t), impactIdx:peaks[0], consistency, detected:valid.length/frames.length };
+}
+
+/* ════════════════════════════════════════════════════════════
+   FLUJO DE ANÁLISIS
+   ════════════════════════════════════════════════════════════ */
+async function analyze(file){
+  cancelled = false;
+  const shot = SHOTS[selShot], shotKey = selShot;
+  $("#run-title").textContent = `Analizando: ${shot.name}`;
+  showStage("run");
+  const video = $("#preview"), ov = $("#overlay");
+  try{
+    setProgress(.02, "Cargando video…");
+    await loadVideo(video, file);
+    try{ await video.play(); video.pause(); }catch{}
+    const dur = Math.min(video.duration || 0, MAX_SECONDS);
+    if(!dur || !isFinite(dur)) throw new Error("No se pudo leer la duración del video.");
+
+    setProgress(.05, "Cargando detector de postura… (la primera vez tarda un poco)");
+    const lmk = await getLandmarker();
+
+    const vw = video.videoWidth, vh = video.videoHeight, ar = vw/vh;
+    ov.width = vw; ov.height = vh;
+    const octx = ov.getContext("2d");
+    const frames = [];
+    const steps = Math.max(8, Math.floor(dur * SAMPLE_FPS));
+    for(let i=0; i<steps; i++){
+      if(cancelled) throw new Error("cancel");
+      const t = (i + .5) * dur / steps;
+      await seek(video, t);
+      mpTs = Math.max(mpTs + 1, Math.round(performance.now()));
+      let lm = null;
+      try{
+        const r = lmk.detectForVideo(video, mpTs);
+        if(r.landmarks && r.landmarks[0]) lm = r.landmarks[0].map(p => ({x:p.x, y:p.y, v:p.visibility ?? 1}));
+      }catch{}
+      frames.push({t, lm});
+      octx.clearRect(0,0,vw,vh); drawSkeleton(octx, lm, vw, vh);
+      setProgress(.08 + .62*(i+1)/steps, `Detectando postura… ${Math.round((i+1)/steps*100)}%`);
+    }
+
+    setProgress(.72, "Calculando métricas…");
+    const m = computeMetrics(frames, ar, settings.hand, shotKey);
+
+    // Fotogramas clave con esqueleto
+    setProgress(.76, "Extrayendo fotogramas clave…");
+    const ti = m.impacts[0];
+    const keyTimes = [["Preparación", ti-.45], ["Impacto", ti], ["Terminación", ti+.35]]
+      .map(([n,t]) => [n, Math.max(0, Math.min(dur-.01, t))]);
+    const keyframes = [];
+    for(const [label, t] of keyTimes){
+      await seek(video, t);
+      const f = frames.reduce((b,x) => Math.abs(x.t-t) < Math.abs(b.t-t) ? x : b);
+      keyframes.push({ label, img: snapshot(video, f.lm, 512) });
+    }
+    const thumb = (await (async () => { await seek(video, ti); return snapshot(video, null, 140, true); })());
+    octx.clearRect(0,0,vw,vh);
+
+    // Evaluación IA (opcional)
+    let ai = null, aiError = null;
+    if(settings.key){
+      setProgress(.82, "El coach IA está revisando tu golpe…");
+      try{ ai = await aiEvaluate(shotKey, m, keyframes); }
+      catch(e){ aiError = e.message; }
+    }
+    if(cancelled) throw new Error("cancel");
+    setProgress(1, "¡Listo!");
+
+    const local = localFeedback(shotKey, m);
+    const entry = {
+      id: Date.now(), date: new Date().toISOString(), shot: shotKey,
+      score: ai && Number.isFinite(+ai.score) ? Math.round(+ai.score) : m.score,
+      localScore: m.score, metrics: m.values, mscores: m.scores, consistency: m.consistency,
+      summary: ai?.resumen || local.summary,
+      strengths: ai?.fortalezas?.length ? ai.fortalezas : local.strengths,
+      improvements: ai?.mejoras?.length ? ai.mejoras : local.improvements,
+      exercises: ai?.ejercicios || [],
+      phases: ai?.fases || null, level: ai?.nivel || null,
+      byAI: !!ai, thumb, frame: keyframes[1].img,
+    };
+    history.push(entry); saveHistory();
+    renderResult(entry, keyframes, aiError);
+  }catch(e){
+    if(e.message === "cancel"){ showStage("setup"); toast("Análisis cancelado"); }
+    else { showStage("setup"); alert(e.message || "Error en el análisis"); }
+  }finally{
+    if(video.src){ URL.revokeObjectURL(video.src); }
+  }
+}
+
+function snapshot(video, lm, width, square){
+  const vw = video.videoWidth, vh = video.videoHeight;
+  const c = document.createElement("canvas"), ctx = c.getContext("2d");
+  if(square){
+    const s = Math.min(vw, vh); c.width = c.height = width;
+    ctx.drawImage(video, (vw-s)/2, (vh-s)/2, s, s, 0, 0, width, width);
+  } else {
+    c.width = width; c.height = Math.round(width * vh / vw);
+    ctx.drawImage(video, 0, 0, c.width, c.height);
+    const R = settings.hand === "right";
+    drawSkeleton(ctx, lm, c.width, c.height, R ? [12,14,16] : [11,13,15]);
+  }
+  return c.toDataURL("image/jpeg", .72);
+}
+
+/* Devolución local (sin IA) a partir de las métricas */
+function localFeedback(shotKey, m){
+  const tips = {
+    speed:   ["Buena aceleración del brazo.", "Acelerá más la pala hacia el impacto: la potencia nace de piernas y tronco, no solo del brazo."],
+    elbow:   ["Buena extensión del brazo al impactar.", shotKey.startsWith("remate") ? "Impactá con el brazo más extendido, en el punto más alto posible." : "Ajustá la distancia a la bola: ni tan pegado que encojas el codo ni tan lejos que lo bloquees."],
+    knee:    ["Buen trabajo de piernas.", "Flexioná más las rodillas: bajá el centro de gravedad antes de golpear."],
+    height:  ["Punto de impacto correcto para este golpe.", ["remate","remate3","bandeja","vibora"].includes(shotKey) ? "Buscá impactar más alto y delante del cuerpo." : "Ajustá la altura de impacto: esperá la bola en la zona entre cintura y hombro."],
+    rotation:["Buen giro de hombros.", "Girá más los hombros en la preparación (perfilate) y soltá el tronco hacia la bola."],
+    follow:  ["Terminación completa del gesto.", ["volea","dejada"].includes(shotKey) ? "Acortá el gesto: en este golpe la terminación debe ser corta y controlada." : "Terminá el gesto: acompañá la bola con la pala hacia el objetivo."],
+    balance: ["Buen equilibrio, cabeza estable.", "Mantené la cabeza quieta durante el impacto; evitá desplazarte de lado al golpear."],
+  };
+  const ranked = Object.keys(METRICS).map(k => [k, m.scores[k]]).sort((a,b)=>b[1]-a[1]);
+  const strengths = ranked.filter(([,s]) => s >= 80).slice(0,3).map(([k]) => tips[k][0]);
+  const improvements = ranked.filter(([,s]) => s < 80).reverse().slice(0,3).map(([k]) => ({ titulo: METRICS[k].name, detalle: tips[k][1] }));
+  const s = m.score;
+  const summary = s>=80 ? "Golpe muy sólido. Pulí los detalles para ganar consistencia."
+    : s>=60 ? "Buena base técnica, con algunos puntos claros para mejorar."
+    : s>=40 ? "El gesto tiene elementos correctos, pero hay aspectos técnicos importantes por trabajar."
+    : "Hay bastante margen de mejora. Empezá por la preparación y el trabajo de piernas.";
+  return { summary, strengths: strengths.length ? strengths : ["Completaste el gesto del golpe."], improvements };
+}
+
+/* ════════════════════════════════════════════════════════════
+   IA (Claude)
+   ════════════════════════════════════════════════════════════ */
+async function callClaude({ system, messages, max_tokens = 1500 }){
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "x-api-key": settings.key,
+      "anthropic-version": "2023-06-01",
+      "anthropic-dangerous-direct-browser-access": "true",
+    },
+    body: JSON.stringify({ model: AI_MODEL, max_tokens, system, messages }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if(!res.ok || data.error) throw new Error(data.error?.message || `Error de IA (${res.status})`);
+  return (data.content || []).filter(b => b.type === "text").map(b => b.text).join("\n").trim();
+}
+function parseJSON(t){
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if(a < 0 || b < a) throw new Error("Respuesta de IA inválida");
+  return JSON.parse(t.slice(a, b+1));
+}
+const levelName = () => ({iniciacion:"iniciación",intermedio:"intermedio",avanzado:"avanzado",competicion:"competición"})[settings.level];
+
+async function aiEvaluate(shotKey, m, keyframes){
+  const shot = SHOTS[shotKey];
+  const metricsTxt = Object.entries(METRICS).map(([k,mm]) =>
+    `- ${mm.name}: ${mm.fmt(m.values[k])} (rango ideal ${shot.ideal[k][0]}–${shot.ideal[k][1]}; puntaje ${m.scores[k]}/100)`).join("\n");
+  const system = `Sos un entrenador profesional de pádel con 20 años de experiencia, experto en biomecánica. Hablás en español rioplatense, claro, motivador y concreto. Evaluás un único golpe a partir de fotogramas con el esqueleto detectado (en verde lima el brazo dominante) y métricas automáticas. Las métricas son estimaciones 2D y pueden tener ruido: usalas como apoyo, pero priorizá lo que ves en las imágenes. Respondé SOLO con JSON válido, sin texto extra.`;
+  const prompt = `Golpe: ${shot.name} — ${shot.desc}.
+Jugador: ${settings.hand === "right" ? "diestro" : "zurdo"}, nivel declarado ${levelName()}.
+Score automático por métricas: ${m.score}/100${m.consistency != null ? ` (regularidad entre los 3 remates: ${m.consistency}/100)` : ""}.
+Métricas:
+${metricsTxt}
+
+Las imágenes son: preparación, impacto y terminación.
+
+Devolvé este JSON:
+{
+ "score": número 0-100 (tu evaluación global del golpe; podés corregir el score automático si lo ves necesario),
+ "nivel": "iniciación" | "intermedio" | "avanzado" | "profesional",
+ "resumen": "2-3 frases con la valoración general",
+ "fases": {"preparacion": 0-100, "impacto": 0-100, "terminacion": 0-100},
+ "fortalezas": ["2-3 puntos fuertes concretos"],
+ "mejoras": [{"titulo": "corto", "detalle": "qué corregir y cómo, 1-2 frases"}] (las 3 más importantes, ordenadas por prioridad),
+ "ejercicios": [{"nombre": "...", "descripcion": "...", "series": "ej: 3 × 12"}] (2-3 ejercicios específicos)
+}`;
+  const content = keyframes.map(k => ({ type:"image", source:{ type:"base64", media_type:"image/jpeg", data:k.img.split(",")[1] } }));
+  content.push({ type:"text", text:prompt });
+  const txt = await callClaude({ system, messages:[{ role:"user", content }], max_tokens:1400 });
+  return parseJSON(txt);
+}
+
+/* ════════════════════════════════════════════════════════════
+   RESULTADO
+   ════════════════════════════════════════════════════════════ */
+function ring(score, size=118){
+  const r = size/2 - 9, c = 2*Math.PI*r, off = c*(1-score/100);
+  return `<div class="ring" style="width:${size}px;height:${size}px">
+    <svg width="${size}" height="${size}"><circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="var(--surface2)" stroke-width="10" fill="none"/>
+    <circle cx="${size/2}" cy="${size/2}" r="${r}" stroke="${scoreColor(score)}" stroke-width="10" fill="none" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${off}"/></svg>
+    <div class="num"><b>${score}</b><small>/ 100</small></div></div>`;
+}
+function renderResult(e, keyframes, aiError){
+  const shot = SHOTS[e.shot];
+  const prev = history.filter(h => h.shot === e.shot && h.id !== e.id);
+  const last = prev[prev.length-1];
+  const delta = last ? e.score - last.score : null;
+  const frames = keyframes
+    ? keyframes.map(k => `<figure><img src="${k.img}" alt="${k.label}"><figcaption>${k.label}</figcaption></figure>`).join("")
+    : (e.frame ? `<figure><img src="${e.frame}" alt="Impacto"><figcaption>Impacto</figcaption></figure>` : "");
+  const imp = (e.improvements||[]).map(x => typeof x === "string" ? `<li class="fix">${esc(x)}</li>` : `<li class="fix"><b>${esc(x.titulo)}</b>${esc(x.detalle)}</li>`).join("");
+  const phases = e.phases ? `<div class="card"><h3>Fases del golpe</h3>${[["preparacion","Preparación"],["impacto","Impacto"],["terminacion","Terminación"]].map(([k,n]) => metricRow(n, e.phases[k], e.phases[k]+"/100", "")).join("")}</div>` : "";
+  const ex = (e.exercises||[]).length ? `<div class="card"><h3>Ejercicios recomendados</h3>${e.exercises.map(x => `<div class="drill"><b>${esc(x.nombre)}</b><p>${esc(x.descripcion)}</p><span class="reps">${esc(x.series||"")}</span></div>`).join("")}</div>` : "";
+
+  $("#analyze-result").innerHTML = `
+    <div class="card">
+      <div class="score-hero">${ring(e.score)}
+        <div class="meta">
+          <h3>${shot.ico} ${shot.name}</h3>
+          ${e.level ? `<span class="badge">Nivel ${esc(e.level)}</span>` : ""}
+          ${delta != null ? `<span class="badge" style="color:${delta>=0?"var(--ok)":"var(--bad)"}">${delta>=0?"▲":"▼"} ${Math.abs(delta)} vs. anterior</span>` : `<span class="badge">Primer registro</span>`}
+          ${e.consistency != null ? `<span class="badge">Regularidad ${e.consistency}</span>` : ""}
+          <p style="font-size:14px;color:var(--muted);margin-top:6px">${esc(e.summary)}</p>
+        </div>
+      </div>
+      <p class="note">${e.byAI ? `Evaluado por el coach IA · score por métricas: ${e.localScore}` : "Evaluado en modo local (métricas de postura)"}${aiError ? ` · IA no disponible: ${esc(aiError)}` : ""}</p>
+    </div>
+    ${frames ? `<div class="frames">${frames}</div>` : ""}
+    ${phases}
+    <div class="card"><h3>Métricas</h3>${Object.entries(METRICS).map(([k,m]) => metricRow(m.name, e.mscores[k], m.fmt(e.metrics[k]), m.hint)).join("")}</div>
+    ${(e.strengths||[]).length ? `<div class="card"><h3>Lo que hacés bien</h3><ul class="clean">${e.strengths.map(s => `<li class="good">${esc(s)}</li>`).join("")}</ul></div>` : ""}
+    ${imp ? `<div class="card"><h3>Para mejorar</h3><ul class="clean">${imp}</ul></div>` : ""}
+    ${ex}
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn btn-ghost" id="r-coach">Preguntar al coach</button>
+      <button class="btn btn-accent" id="r-again">Nuevo análisis</button>
+    </div>`;
+  showStage("result");
+  $("#r-again").onclick = () => showStage("setup");
+  $("#r-coach").onclick = () => { go("v-coach"); $("#chat-input").value = `¿Cómo mejoro mi ${shot.name.toLowerCase()}? Saqué ${e.score}/100.`; $("#chat-input").focus(); };
+}
+function metricRow(name, score, val, hint){
+  return `<div class="metric"><span class="n">${esc(name)}</span><span class="v">${esc(val)}</span>
+    <div class="bar"><div style="width:${score}%;background:${scoreColor(score)}"></div></div>
+    ${hint ? `<span class="hint">${esc(hint)}</span>` : ""}</div>`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   SCORECARD
+   ════════════════════════════════════════════════════════════ */
+let scFilter = "all";
+function renderScorecard(){
+  const list = scFilter === "all" ? history : history.filter(h => h.shot === scFilter);
+  const avg = list.length ? Math.round(list.reduce((s,h)=>s+h.score,0)/list.length) : 0;
+  const best = list.length ? Math.max(...list.map(h=>h.score)) : 0;
+  $("#stats").innerHTML = `<div class="stat"><b>${list.length}</b><span>Análisis</span></div>
+    <div class="stat"><b>${list.length?avg:"–"}</b><span>Promedio</span></div>
+    <div class="stat"><b>${list.length?best:"–"}</b><span>Mejor</span></div>`;
+  const used = [...new Set(history.map(h=>h.shot))];
+  $("#sc-filter").innerHTML = [["all","Todos"], ...used.map(k=>[k,SHOTS[k].name])]
+    .map(([k,n]) => `<button class="chip ${k===scFilter?"sel":""}" data-k="${k}">${n}</button>`).join("");
+  document.querySelectorAll("#sc-filter .chip").forEach(b => b.onclick = () => { scFilter = b.dataset.k; renderScorecard(); });
+  drawChart(list.slice(-20));
+  $("#history").innerHTML = list.length ? [...list].reverse().map(h => `
+    <button class="hist-item" data-id="${h.id}">
+      <img src="${h.thumb || "icon-192.png"}" alt="">
+      <div class="t"><b>${SHOTS[h.shot].ico} ${SHOTS[h.shot].name}</b><small>${new Date(h.date).toLocaleString("es",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"})}${h.byAI?" · IA":""}</small></div>
+      <div class="s" style="color:${scoreColor(h.score)}">${h.score}</div>
+    </button>`).join("") : `<div class="empty">Todavía no hay análisis.<br>Andá a <b>Analizar</b> y subí tu primer golpe.</div>`;
+  document.querySelectorAll(".hist-item").forEach(b => b.onclick = () => {
+    const e = history.find(h => h.id == b.dataset.id);
+    go("v-analyze"); renderResult(e, null, null);
+  });
+}
+function drawChart(list){
+  const W=320, H=170, P=24, svg=$("#chart");
+  if(list.length < 2){ svg.innerHTML = `<text x="${W/2}" y="${H/2}" fill="#6d8f80" font-size="12" text-anchor="middle">Necesitás 2 análisis o más para ver la evolución</text>`; return; }
+  const x = i => P + i*(W-2*P)/(list.length-1), y = s => H-P - s*(H-2*P)/100;
+  const grid = [0,25,50,75,100].map(s => `<line x1="${P}" x2="${W-P}" y1="${y(s)}" y2="${y(s)}" stroke="#24543f" stroke-width=".5"/><text x="${P-6}" y="${y(s)+3}" fill="#6d8f80" font-size="8" text-anchor="end">${s}</text>`).join("");
+  const pts = list.map((h,i) => `${x(i)},${y(h.score)}`).join(" ");
+  const area = `${x(0)},${y(0)} ${pts} ${x(list.length-1)},${y(0)}`;
+  svg.innerHTML = `${grid}<polygon points="${area}" fill="#d4f04a" opacity=".12"/>
+    <polyline points="${pts}" fill="none" stroke="#d4f04a" stroke-width="2" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>
+    ${list.map((h,i) => `<circle cx="${x(i)}" cy="${y(h.score)}" r="3" fill="#d4f04a"/>`).join("")}`;
+}
+
+/* ════════════════════════════════════════════════════════════
+   ENTRENAR
+   ════════════════════════════════════════════════════════════ */
+let trainShot = "derecha";
+function renderTrain(){
+  $("#train-filter").innerHTML = Object.entries(SHOTS).map(([k,s]) => `<button class="chip ${k===trainShot?"sel":""}" data-k="${k}">${s.ico} ${s.name}</button>`).join("");
+  document.querySelectorAll("#train-filter .chip").forEach(b => b.onclick = () => { trainShot = b.dataset.k; renderTrain(); });
+  const last = [...history].reverse().find(h => h.shot === trainShot);
+  const focus = last ? `<p class="note" style="margin:0 0 6px">Tu último ${SHOTS[trainShot].name.toLowerCase()}: <b style="color:${scoreColor(last.score)}">${last.score}/100</b>${last.improvements?.[0] ? ` · Foco: ${esc(last.improvements[0].titulo || last.improvements[0])}` : ""}</p>` : "";
+  $("#drills").innerHTML = `<h3>${SHOTS[trainShot].ico} ${SHOTS[trainShot].name}</h3>${focus}` +
+    DRILLS[trainShot].map(d => `<div class="drill"><b>${d.n}</b><p>${d.d}</p><span class="reps">${d.r}</span></div>`).join("");
+  const saved = store.get("session", null);
+  if(saved && !$("#ai-session").innerHTML) $("#ai-session").innerHTML = sessionHTML(saved);
+}
+function recentSummary(n=8){
+  return history.slice(-n).map(h => `${new Date(h.date).toLocaleDateString("es")} · ${SHOTS[h.shot].name}: ${h.score}/100. Mejoras: ${(h.improvements||[]).map(x=>x.titulo||x).join("; ")}`).join("\n") || "Sin análisis todavía.";
+}
+function sessionHTML(s){
+  return `<div class="card"><h3>✦ ${esc(s.titulo || "Sesión personalizada")}</h3>
+    <p class="note" style="margin:0 0 6px">${esc(s.duracion || "")} · ${esc(s.objetivo || "")}</p>
+    ${(s.bloques||[]).map(b => `<div class="drill"><b>${esc(b.nombre)}</b> <span class="reps">${esc(b.tiempo||"")}</span><p>${esc(b.descripcion)}</p></div>`).join("")}</div>`;
+}
+$("#btn-ai-session").onclick = async () => {
+  if(!settings.key){ toast("Agregá tu clave de IA en Ajustes"); go("v-settings"); return; }
+  const btn = $("#btn-ai-session"); btn.disabled = true; btn.innerHTML = `<span class="spinner"></span> Generando…`;
+  try{
+    const txt = await callClaude({
+      system: "Sos un entrenador profesional de pádel. Diseñás sesiones de entrenamiento concretas y realizables. Respondé SOLO con JSON válido.",
+      messages: [{ role:"user", content:
+`Jugador ${settings.hand==="right"?"diestro":"zurdo"}, nivel ${levelName()}.
+Historial reciente de análisis:
+${recentSummary()}
+
+Diseñá una sesión de 60 minutos enfocada en sus puntos más débiles. JSON:
+{"titulo":"...","objetivo":"1 frase","duracion":"60 min","bloques":[{"nombre":"...","tiempo":"10 min","descripcion":"cómo hacerlo, 1-3 frases"}]} (5-6 bloques, empezando por calentamiento y terminando con juego dirigido)` }],
+      max_tokens: 1200 });
+    const s = parseJSON(txt); store.set("session", s);
+    $("#ai-session").innerHTML = sessionHTML(s);
+  }catch(e){ toast(e.message); }
+  btn.disabled = false; btn.textContent = "✦ Generar sesión con IA";
+};
+
+/* ════════════════════════════════════════════════════════════
+   COACH (chat)
+   ════════════════════════════════════════════════════════════ */
+const SUGGEST = ["¿Cuándo uso bandeja y cuándo víbora?", "¿Cómo salgo de la pared de fondo?", "Táctica para ganar la red", "¿Qué hago contra rivales que globean mucho?"];
+function renderChat(){
+  $("#suggest").innerHTML = chatLog.length ? "" : SUGGEST.map(s => `<button class="chip">${s}</button>`).join("");
+  document.querySelectorAll("#suggest .chip").forEach(b => b.onclick = () => { $("#chat-input").value = b.textContent; sendChat(); });
+  const hello = `¡Hola${settings.name ? " " + settings.name : ""}! Soy Vito, tu coach de pádel. Preguntame sobre técnica, táctica o cómo mejorar tus golpes.${settings.key ? "" : "\n\n(Para chatear conmigo agregá tu clave de IA en Ajustes.)"}`;
+  $("#chat").innerHTML = `<div class="msg bot">${esc(hello)}</div>` +
+    chatLog.map(m => `<div class="msg ${m.role==="user"?"user":"bot"}">${esc(m.content)}</div>`).join("");
+  window.scrollTo(0, document.body.scrollHeight);
+}
+async function sendChat(){
+  const inp = $("#chat-input"), text = inp.value.trim();
+  if(!text) return;
+  if(!settings.key){ toast("Agregá tu clave de IA en Ajustes"); return; }
+  inp.value = ""; chatLog.push({ role:"user", content:text }); renderChat();
+  $("#chat").insertAdjacentHTML("beforeend", `<div class="msg bot" id="typing"><span class="spinner"></span></div>`);
+  window.scrollTo(0, document.body.scrollHeight);
+  try{
+    const reply = await callClaude({
+      system: `Sos "Vito", coach de pádel profesional, cercano y motivador. Respondés en español, de forma breve y práctica (máx. ~150 palabras salvo que pidan más), sin markdown pesado. Jugador: ${settings.name||"sin nombre"}, ${settings.hand==="right"?"diestro":"zurdo"}, nivel ${levelName()}.
+Últimos análisis del jugador:
+${recentSummary(6)}`,
+      messages: chatLog.slice(-16).map(m => ({ role:m.role, content:m.content })),
+      max_tokens: 700 });
+    chatLog.push({ role:"assistant", content:reply });
+  }catch(e){ chatLog.push({ role:"assistant", content:"⚠️ " + e.message }); }
+  store.set("chat", chatLog.slice(-60)); renderChat();
+}
+$("#chat-send").onclick = sendChat;
+$("#chat-input").addEventListener("keydown", e => { if(e.key === "Enter" && !e.shiftKey){ e.preventDefault(); sendChat(); } });
+
+/* ════════════════════════════════════════════════════════════
+   AJUSTES
+   ════════════════════════════════════════════════════════════ */
+function renderSettings(){
+  $("#set-name").value = settings.name; $("#set-level").value = settings.level; $("#set-key").value = settings.key;
+  document.querySelectorAll("#set-hand button").forEach(b => b.classList.toggle("sel", b.dataset.v === settings.hand));
+}
+document.querySelectorAll("#set-hand button").forEach(b => b.onclick = () => { settings.hand = b.dataset.v; renderSettings(); });
+$("#btn-save").onclick = () => {
+  settings.name = $("#set-name").value.trim(); settings.level = $("#set-level").value; settings.key = $("#set-key").value.trim();
+  store.set("settings", settings); updatePill(); toast("Ajustes guardados");
+};
+$("#btn-export").onclick = () => {
+  const data = history.map(({thumb, frame, ...rest}) => rest);
+  const blob = new Blob([JSON.stringify(data, null, 2)], { type:"application/json" });
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "bandeja-ia-historial.json"; a.click();
+};
+$("#btn-wipe").onclick = () => {
+  if(!confirm("¿Borrar historial, chat y sesiones? (Se conservan tus ajustes)")) return;
+  history = []; chatLog = []; store.set("history", []); store.set("chat", []); store.set("session", null);
+  $("#ai-session").innerHTML = ""; toast("Datos borrados");
+};
+
+/* ════════════════════════════════════════════════════════════
+   INICIO
+   ════════════════════════════════════════════════════════════ */
+renderShotGrid(); renderSettings(); updatePill();
+if("serviceWorker" in navigator && location.protocol !== "file:") navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>

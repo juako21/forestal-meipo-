@@ -263,7 +263,7 @@ nav.tabs button.sel{color:var(--accent)}
         <button class="btn btn-ghost" id="btn-wipe" style="color:var(--bad)">Borrar todo</button>
       </div>
     </div>
-    <p class="note" style="text-align:center">Bandeja IA v1.0 · Scores orientativos basados en visión por computadora.</p>
+    <p class="note" style="text-align:center">Bandeja IA v1.1 · Scores orientativos basados en visión por computadora.</p>
   </section>
 </main>
 
@@ -331,43 +331,171 @@ const METRICS = {
   balance:  { name:"Equilibrio", w:.10, fmt:v=>v.toFixed(2), hint:"Estabilidad de la cabeza (menos es mejor)" },
 };
 
+// Ejercicios por golpe y nivel: [nombre, descripción, series]
+// ini = iniciación · int = intermedio · ava = avanzado/competición
 const DRILLS = {
-  derecha:[
-    {n:"Sombra con pausa", d:"Hacé el gesto sin bola y frená 2 s en preparación, impacto y terminación. Fijá la pala atrás antes de que bote la bola.", r:"3 × 15 gestos"},
-    {n:"Drive al cruce", d:"Con un compañero tirando desde la red, pegá derechas cruzadas buscando la zona entre el cuadro de saque y el fondo.", r:"4 × 12 bolas"},
-    {n:"Piernas primero", d:"Bajá el centro de gravedad antes de golpear; tocá el suelo con la mano libre tras cada golpe para forzar la flexión.", r:"3 × 10 bolas"}],
-  reves:[
-    {n:"Hombro adelante", d:"Girá el hombro dominante hacia la bola en la preparación; la pala sale desde el hombro contrario.", r:"3 × 15 gestos"},
-    {n:"Revés paralelo", d:"Bolas lanzadas al revés; pegá paralelo apuntando a la pared lateral contraria.", r:"4 × 10 bolas"},
-    {n:"Mano libre", d:"Sujetá el cuello de la pala con la mano libre durante la preparación y soltala justo antes del impacto.", r:"3 × 12 bolas"}],
-  volea:[
-    {n:"Volea de bloqueo", d:"Pala delante del cuerpo, sin swing: solo bloqueá y dirigí. Paso hacia delante con la pierna contraria.", r:"4 × 15 bolas"},
-    {n:"Muro rápido", d:"Contra una pared a 3 m, voleá sin dejar caer la bola alternando derecha y revés.", r:"3 × 60 s"},
-    {n:"Split-step", d:"Pequeño salto de reacción justo cuando el rival golpea; luego volea dirigida a los pies.", r:"3 × 12 bolas"}],
-  bandeja:[
-    {n:"Perfil y brazo guía", d:"Ponete de perfil, brazo libre señalando la bola, pala detrás de la cabeza. Impacto delante, cortando la bola.", r:"3 × 12 bolas"},
-    {n:"Bandeja a la reja", d:"Desde globos, colocá la bandeja profunda cerca de la reja lateral, sin buscar potencia.", r:"4 × 10 bolas"},
-    {n:"Recuperar la red", d:"Tras cada bandeja, avanzá 2 pasos a posición de volea.", r:"3 × 8 bolas"}],
-  vibora:[
-    {n:"Impacto lateral", d:"Golpeá la bola a la altura del hombro, al costado del cuerpo, con efecto lateral-cortado.", r:"3 × 12 bolas"},
-    {n:"Víbora a la esquina", d:"Buscá que la bola toque pared de fondo y lateral (salida baja).", r:"4 × 10 bolas"},
-    {n:"Muñeca activa", d:"Sombras enfatizando la pronación de la muñeca al final del gesto.", r:"3 × 15 gestos"}],
-  globo:[
-    {n:"Globo a la línea", d:"Desde el fondo, globo alto buscando que bote en el último metro.", r:"4 × 10 bolas"},
-    {n:"Abrir la cara", d:"Pala con la cara abierta y terminación alta por encima del hombro contrario.", r:"3 × 12 bolas"},
-    {n:"Globo tras pared", d:"Dejá pasar la bola tras la pared de fondo y salí con globo.", r:"3 × 10 bolas"}],
-  dejada:[
-    {n:"Toque suave", d:"Desde media pista, dejá la bola justo pasada la red; el gesto es corto y frenado.", r:"4 × 10 bolas"},
-    {n:"Disfraz", d:"Prepará como una bandeja y en el último momento frená para dejar.", r:"3 × 8 bolas"},
-    {n:"Zona objetivo", d:"Marcá un cuadro de 1 m tras la red y contá aciertos.", r:"5 × 10 bolas"}],
-  remate:[
-    {n:"Salto y extensión", d:"Paso cruzado atrás, salto y golpe con el brazo totalmente extendido en el punto más alto.", r:"3 × 10 bolas"},
-    {n:"Remate por 3", d:"Remate potente buscando que la bola salga por la pared lateral.", r:"4 × 8 bolas"},
-    {n:"Lanzamiento de pelota", d:"Lanzá una pelota de tenis lo más lejos posible imitando el gesto: misma cadena cinética.", r:"3 × 10 lanzamientos"}],
-  remate3:[
-    {n:"Serie encadenada", d:"Tres globos seguidos, tres remates; recuperá posición entre cada uno.", r:"5 series"},
-    {n:"Regularidad", d:"Mismo gesto en los 3: cuidá que el punto de impacto no baje por cansancio.", r:"4 series"},
-    {n:"Pies rápidos", d:"Entre remates, pasos laterales cortos y volver al centro.", r:"4 series"}],
+  derecha:{
+    ini:[
+      ["Empuñadura continental","Agarrá la pala como un martillo y hacé 20 golpes suaves contra la pared a 2 m, sin dejar caer la bola.","3 × 20 golpes"],
+      ["Bote y golpe","Dejá caer la bola, esperá que baje a la altura de la cintura y pegá suave hacia delante.","3 × 15 bolas"],
+      ["Paso adelante","Antes de golpear, da un paso con el pie contrario (izquierdo si sos diestro) hacia la bola.","3 × 12 bolas"]],
+    int:[
+      ["Sombra con pausa","Hacé el gesto sin bola y frená 2 s en preparación, impacto y terminación. Fijá la pala atrás antes de que bote la bola.","3 × 15 gestos"],
+      ["Drive al cruce","Con un compañero tirando desde la red, pegá derechas cruzadas buscando la zona entre el cuadro de saque y el fondo.","4 × 12 bolas"],
+      ["Piernas primero","Bajá el centro de gravedad antes de golpear; tocá el suelo con la mano libre tras cada golpe para forzar la flexión.","3 × 10 bolas"]],
+    ava:[
+      ["Doble pared de derecha","Bolas que tocan fondo y lateral. Leé la trayectoria, girá con la bola y salí con derecha plana al cruce.","4 × 10 bolas"],
+      ["Chiquita a los pies","Ante rivales en la red, derecha suave y baja que caiga a sus pies, para obligar a una volea hacia arriba y subir vos.","4 × 12 bolas"],
+      ["Contrapared de derecha","Cuando la bola te supera, golpeala contra tu propia pared de fondo para que vuelva a campo rival. Recurso de emergencia.","3 × 8 bolas"],
+      ["Passing por decisión","El entrenador grita 'cruzado' o 'paralelo' en el último momento: decidís tarde sin cambiar la preparación.","4 × 10 bolas"],
+      ["Aproximación a la red","Desde un globo corto, derecha en carrera hacia delante y seguí hasta la posición de volea sin frenar.","4 × 8 bolas"],
+      ["Liftado vs. cortado","Alterná una derecha liftada y una cortada con la misma preparación. Objetivo: 20 seguidas sin error.","3 series de 20"],
+      ["Cesta de alta frecuencia","Una bola por segundo a 3 zonas distintas: recuperá al centro tras cada golpe.","5 × 30 s"],
+      ["Salida de pared lateral","Bola que pega en la lateral y se abre: esperá, acompañá con los pies y golpeá paralelo.","4 × 10 bolas"]]},
+  reves:{
+    ini:[
+      ["Revés de pared","Contra una pared, golpes suaves de revés con la pala delante del cuerpo.","3 × 20 golpes"],
+      ["Perfil de revés","Girá hombros y pies de costado antes de cada golpe; tirá la bola hacia el centro.","3 × 12 bolas"],
+      ["Bola a la mano","Un compañero tira bolas con la mano hacia tu revés; golpe corto y controlado.","3 × 15 bolas"]],
+    int:[
+      ["Hombro adelante","Girá el hombro dominante hacia la bola en la preparación; la pala sale desde el hombro contrario.","3 × 15 gestos"],
+      ["Revés paralelo","Bolas lanzadas al revés; pegá paralelo apuntando a la pared lateral contraria.","4 × 10 bolas"],
+      ["Mano libre","Sujetá el cuello de la pala con la mano libre durante la preparación y soltala justo antes del impacto.","3 × 12 bolas"]],
+    ava:[
+      ["Revés cortado a la reja","Revés con efecto cortado, bajo y profundo, que bote cerca de la reja lateral rival para que salga poco.","4 × 10 bolas"],
+      ["Salida de fondo + chiquita","Bola que rebota en tu pared de fondo; salí con revés suave a los pies del rival en red.","4 × 10 bolas"],
+      ["Doble pared de revés","Fondo + lateral del lado del revés: girá el cuerpo con la bola y salí con globo o bola baja.","4 × 8 bolas"],
+      ["Contrapared de revés","Bola que te supera por el revés: golpe contra tu pared de fondo para devolverla.","3 × 8 bolas"],
+      ["Passing paralelo","Ante un rival pegado a la red, revés rápido por el pasillo paralelo.","4 × 10 bolas"],
+      ["Defensa de remate por 3","El entrenador remata hacia la lateral; anticipá, esperá el rebote y devolvé con revés.","4 × 6 bolas"],
+      ["Revés tras giro","Bola que vuelve de la lateral por tu espalda: giro rápido y revés controlado al centro.","3 × 8 bolas"],
+      ["Alternar efectos","Revés cortado, revés liftado, revés plano: mismo armado, 3 efectos distintos.","4 series de 9"]]},
+  volea:{
+    ini:[
+      ["Atrapar con la pala","Pala delante, el compañero tira bolas suaves a la pala y vos solo la frenás y la devolvés.","3 × 15 bolas"],
+      ["Sin swing","Voleá sin mover el brazo hacia atrás: la pala siempre se ve delante de los ojos.","3 × 12 bolas"],
+      ["Volea de derecha y revés","Alterná un lado y el otro con bolas tiradas a la mano.","3 × 16 bolas"]],
+    int:[
+      ["Volea de bloqueo","Pala delante del cuerpo, sin swing: solo bloqueá y dirigí. Paso hacia delante con la pierna contraria.","4 × 15 bolas"],
+      ["Muro rápido","Contra una pared a 3 m, voleá sin dejar caer la bola alternando derecha y revés.","3 × 60 s"],
+      ["Split-step","Pequeño salto de reacción justo cuando el rival golpea; luego volea dirigida a los pies.","3 × 12 bolas"]],
+    ava:[
+      ["Reacción a colores","Bolas de 2 colores: roja a los pies del rival, amarilla profunda. Split-step y decisión rápida.","4 × 12 bolas"],
+      ["Volea profunda a la reja","Volea cortada que bote profunda cerca de la reja de fondo y salga poco de la pared.","4 × 10 bolas"],
+      ["Volea de ángulo","Volea cruzada y corta que salga por la pared lateral del rival.","4 × 8 bolas"],
+      ["Volea de dejada","Amortiguá la bola en la volea para que caiga justo pasada la red.","4 × 8 bolas"],
+      ["Manos rápidas 2 contra 1","Dos compañeros te tiran desde la red: voleas reflejo sin retroceder.","5 × 30 s"],
+      ["Volea baja en transición","Desde la línea de saque, volea de revés baja mientras avanzás a la red.","4 × 10 bolas"],
+      ["Volea de definición","Bola alta a media altura: volea firme hacia abajo, al hueco o a los pies.","4 × 8 bolas"],
+      ["Secuencia de red","Volea → volea → bandeja → recuperar posición. Sin perder la red.","5 series"]]},
+  bandeja:{
+    ini:[
+      ["Gesto de camarero","Sin bola: pala detrás de la cabeza como si llevaras una bandeja, y empujá hacia delante.","3 × 15 gestos"],
+      ["Bandeja con bola a la mano","Un compañero te tira la bola alta con la mano; golpe suave hacia delante.","3 × 10 bolas"],
+      ["Perfil y señalar","Ponete de costado y señalá la bola con la mano libre antes de golpear.","3 × 12 gestos"]],
+    int:[
+      ["Perfil y brazo guía","Ponete de perfil, brazo libre señalando la bola, pala detrás de la cabeza. Impacto delante, cortando la bola.","3 × 12 bolas"],
+      ["Bandeja a la reja","Desde globos, colocá la bandeja profunda cerca de la reja lateral, sin buscar potencia.","4 × 10 bolas"],
+      ["Recuperar la red","Tras cada bandeja, avanzá 2 pasos a posición de volea.","3 × 8 bolas"]],
+    ava:[
+      ["Paso cruzado atrás","Globos profundos: retrocedé con paso cruzado (no de espaldas) y bandeja equilibrada.","4 × 10 bolas"],
+      ["Centro o reja","El entrenador grita 'centro' o 'reja' mientras la bola sube: misma preparación, dirección distinta.","4 × 10 bolas"],
+      ["Bandeja en suspensión","Bandeja con pequeño salto para golpear más alto y delante.","3 × 8 bolas"],
+      ["Bandeja a la T","Bandeja que bota en la T del cuadro de saque para que el rival no pueda atacar.","4 × 10 bolas"],
+      ["Bandeja corta lateral","Con mucho efecto cortado, que la bola muera pegada a la lateral.","4 × 8 bolas"],
+      ["6 bandejas sin ceder","Seis globos seguidos: no retrocedas detrás de la línea de saque.","5 series"],
+      ["Volea-globo-bandeja","Volea, el rival globea, bandeja y recuperar la red. Juego real.","5 series"],
+      ["Revés por alto","Globos al lado del revés: golpe por encima de la cabeza de revés en vez de girar.","3 × 8 bolas"]]},
+  vibora:{
+    ini:[
+      ["Gesto lateral","Sin bola: golpe al costado del cuerpo a la altura del hombro, terminando hacia abajo.","3 × 15 gestos"],
+      ["Bola a la mano lateral","Bola tirada a la altura del hombro; golpe lateral suave.","3 × 10 bolas"],
+      ["De bandeja a víbora","Hacé 5 bandejas y después 5 golpes un poco más al costado y más rápidos.","3 series"]],
+    int:[
+      ["Impacto lateral","Golpeá la bola a la altura del hombro, al costado del cuerpo, con efecto lateral-cortado.","3 × 12 bolas"],
+      ["Víbora a la esquina","Buscá que la bola toque pared de fondo y lateral (salida baja).","4 × 10 bolas"],
+      ["Muñeca activa","Sombras enfatizando la pronación de la muñeca al final del gesto.","3 × 15 gestos"]],
+    ava:[
+      ["Víbora a la doble pared","Que toque fondo y lateral rival y salga baja y pegada.","4 × 10 bolas"],
+      ["Cruzada vs. paralela","Alterná víbora cruzada y paralela con la misma preparación.","4 × 10 bolas"],
+      ["Víbora con salto","Globos a media altura: pequeño salto e impacto lateral explosivo.","3 × 8 bolas"],
+      ["Al revés del rival","Dirigí la víbora siempre al lado del revés del rival.","4 × 10 bolas"],
+      ["Tras volea lateral","Volea, desplazamiento lateral y víbora sin perder posición.","5 series"],
+      ["Víbora de definición","Ante un globo corto, víbora agresiva a los pies del rival.","4 × 8 bolas"],
+      ["Bandeja o víbora","Mismo armado; el entrenador decide cuál en el último momento.","4 × 10 bolas"],
+      ["Recuperar en 2 pasos","Después de cada víbora, 2 pasos rápidos a posición de volea.","4 × 8 bolas"]]},
+  globo:{
+    ini:[
+      ["Globo alto","Pala con la cara abierta, pegá de abajo hacia arriba buscando altura.","3 × 12 bolas"],
+      ["Pasar la red alto","Que la bola pase por encima de la cabeza de un compañero parado en la red.","3 × 10 bolas"],
+      ["Terminación arriba","Terminá con la pala por encima de tu hombro contrario.","3 × 12 gestos"]],
+    int:[
+      ["Globo a la línea","Desde el fondo, globo alto buscando que bote en el último metro.","4 × 10 bolas"],
+      ["Abrir la cara","Pala con la cara abierta y terminación alta por encima del hombro contrario.","3 × 12 bolas"],
+      ["Globo tras pared","Dejá pasar la bola tras la pared de fondo y salí con globo.","3 × 10 bolas"]],
+    ava:[
+      ["Globo tras doble pared","Bola que toca fondo y lateral: salí con globo profundo y alto.","4 × 8 bolas"],
+      ["Globo liftado","Globo rápido con efecto liftado sobre el rival pegado a la red.","4 × 10 bolas"],
+      ["Globo tras remate","El entrenador remata; devolvé con globo defensivo muy alto.","4 × 6 bolas"],
+      ["Globo de contrapared","Golpe contra tu pared de fondo que sale en globo hacia el rival.","3 × 6 bolas"],
+      ["Globo al revés rival","Globo diagonal al lado del revés del rival.","4 × 10 bolas"],
+      ["Globo de recuperación","Tras una volea a tus pies, globo inmediato para recuperar la red.","4 × 8 bolas"],
+      ["Disfraz chiquita-globo","Prepará como chiquita y salí con globo en el último momento.","4 × 8 bolas"],
+      ["Partida de globos","2 contra 2: el punto se gana solo recuperando la red con globos.","3 × 5 min"]]},
+  dejada:{
+    ini:[
+      ["Toque cerca de la red","Desde media pista, pasá la bola suave justo por encima de la red.","3 × 12 bolas"],
+      ["Frenar la pala","Golpe corto: la pala se frena justo después del impacto.","3 × 15 gestos"],
+      ["Bola muerta","Que la bola dé 2 botes antes de la línea de saque rival.","3 × 10 bolas"]],
+    int:[
+      ["Toque suave","Desde media pista, dejá la bola justo pasada la red; el gesto es corto y frenado.","4 × 10 bolas"],
+      ["Disfraz","Prepará como una bandeja y en el último momento frená para dejar.","3 × 8 bolas"],
+      ["Zona objetivo","Marcá un cuadro de 1 m tras la red y contá aciertos.","5 × 10 bolas"]],
+    ava:[
+      ["Dejada de fondo","Tras la salida de pared, dejada al rival que está atrás.","4 × 8 bolas"],
+      ["Dejada en carrera","Avanzando hacia la red, dejada con la pala muy abierta.","4 × 8 bolas"],
+      ["Bandeja-dejada","Armado de bandeja y dejada. El rival no debe adivinarla.","4 × 8 bolas"],
+      ["Dejada con efecto lateral","Que la bola, después de botar, se vaya hacia la reja.","4 × 8 bolas"],
+      ["Dejada de volea","En la red, amortiguá una bola rápida para dejarla muerta.","4 × 10 bolas"],
+      ["Contradejada","Respondé a una dejada del rival con otra dejada.","4 × 8 bolas"],
+      ["Dejada cruzada angulada","Dejada corta que sale por la lateral.","4 × 8 bolas"],
+      ["Mini-pista","Puntos jugados solo entre la red y la línea de saque.","3 × 5 min"]]},
+  remate:{
+    ini:[
+      ["Gesto de lanzamiento","Lanzá una pelota con la mano lo más lejos posible: es el mismo gesto que el remate.","3 × 10 lanzamientos"],
+      ["Remate a la mano","Un compañero tira la bola alta con la mano; golpe arriba con el brazo estirado.","3 × 10 bolas"],
+      ["Señalar la bola","Brazo libre apuntando a la bola hasta el impacto.","3 × 12 gestos"]],
+    int:[
+      ["Salto y extensión","Paso cruzado atrás, salto y golpe con el brazo totalmente extendido en el punto más alto.","3 × 10 bolas"],
+      ["Remate por 3","Remate potente buscando que la bola salga por la pared lateral.","4 × 8 bolas"],
+      ["Lanzamiento de pelota","Lanzá una pelota de tenis lo más lejos posible imitando el gesto: misma cadena cinética.","3 × 10 lanzamientos"]],
+    ava:[
+      ["Por 3 cruzado","Remate plano y cruzado que bota cerca de la T y sale por la lateral rival.","4 × 8 bolas"],
+      ["Por 4","Remate liftado y fuerte que sale por encima de la pared de fondo rival.","4 × 6 bolas"],
+      ["Tijera","Salto con cambio de piernas en el aire para globos profundos.","3 × 8 bolas"],
+      ["Remate a los pies","Globos cortos: remate plano y hacia abajo, a los pies del rival.","4 × 8 bolas"],
+      ["Gancho","Remate lateral para globos que se van hacia la pared.","3 × 8 bolas"],
+      ["Remate o bandeja","Según la profundidad del globo, decidí: corto = remate; profundo = bandeja.","4 × 10 bolas"],
+      ["Remate en retroceso","Globo pasado: carrera hacia atrás, remate y recuperar la red.","4 × 6 bolas"],
+      ["Remate de revés por alto","Globos al lado del revés: golpe de revés por encima de la cabeza.","3 × 8 bolas"]]},
+  remate3:{
+    ini:[
+      ["3 a la mano","Tres bolas tiradas con la mano, una tras otra; mismo gesto en las tres.","4 series"],
+      ["Respirar entre golpes","Tras cada remate, volvé a la posición de espera y respirá antes del siguiente.","4 series"],
+      ["Mismo punto","Las tres bolas, al mismo sitio de la pista.","4 series"]],
+    int:[
+      ["Serie encadenada","Tres globos seguidos, tres remates; recuperá posición entre cada uno.","5 series"],
+      ["Regularidad","Mismo gesto en los 3: cuidá que el punto de impacto no baje por cansancio.","4 series"],
+      ["Pies rápidos","Entre remates, pasos laterales cortos y volver al centro.","4 series"]],
+    ava:[
+      ["Por 3, por 4, a los pies","Tres remates distintos seguidos: lateral, fondo y definición.","5 series"],
+      ["Tocar la red","Entre cada remate, avanzá a tocar la red con la pala.","4 series"],
+      ["Elegir el golpe","Globos a 3 alturas: remate, bandeja o víbora según la bola.","5 series"],
+      ["Bajo fatiga","10 burpees y en seguida 3 remates sin bajar la calidad.","4 series"],
+      ["Salto alterno","Remates con salto cambiando la pierna de impulso.","4 series"],
+      ["Remate-volea-remate","Mezclá golpes de red entre los remates.","5 series"],
+      ["Precisión","3 remates a una zona marcada de 2 × 2 m.","5 series"],
+      ["Partida desde el globo","Cada punto empieza con un globo: jugá la definición.","3 × 5 min"]]},
 };
 
 /* ════════════════════════════════════════════════════════════
@@ -851,13 +979,20 @@ function drawChart(list){
    ENTRENAR
    ════════════════════════════════════════════════════════════ */
 let trainShot = "derecha";
+const LEVELS = { ini:"Iniciación", int:"Intermedio", ava:"Avanzado" };
+let trainLevel = null;
+function defaultLevel(){ return ({iniciacion:"ini", intermedio:"int", avanzado:"ava", competicion:"ava"})[settings.level] || "int"; }
 function renderTrain(){
+  if(!trainLevel) trainLevel = defaultLevel();
   $("#train-filter").innerHTML = Object.entries(SHOTS).map(([k,s]) => `<button class="chip ${k===trainShot?"sel":""}" data-k="${k}">${s.ico} ${s.name}</button>`).join("");
   document.querySelectorAll("#train-filter .chip").forEach(b => b.onclick = () => { trainShot = b.dataset.k; renderTrain(); });
   const last = [...history].reverse().find(h => h.shot === trainShot);
   const focus = last ? `<p class="note" style="margin:0 0 6px">Tu último ${SHOTS[trainShot].name.toLowerCase()}: <b style="color:${scoreColor(last.score)}">${last.score}/100</b>${last.improvements?.[0] ? ` · Foco: ${esc(last.improvements[0].titulo || last.improvements[0])}` : ""}</p>` : "";
-  $("#drills").innerHTML = `<h3>${SHOTS[trainShot].ico} ${SHOTS[trainShot].name}</h3>${focus}` +
-    DRILLS[trainShot].map(d => `<div class="drill"><b>${d.n}</b><p>${d.d}</p><span class="reps">${d.r}</span></div>`).join("");
+  const list = DRILLS[trainShot][trainLevel];
+  $("#drills").innerHTML = `<div class="seg" id="lvl-seg" style="margin-bottom:12px">${Object.entries(LEVELS).map(([k,n]) => `<button data-l="${k}" class="${k===trainLevel?"sel":""}">${n}</button>`).join("")}</div>
+    <h3>${SHOTS[trainShot].ico} ${SHOTS[trainShot].name} · ${LEVELS[trainLevel]} <span class="reps">(${list.length} ejercicios)</span></h3>${focus}` +
+    list.map(([n,d,r], i) => `<div class="drill"><b>${i+1}. ${n}</b><p>${d}</p><span class="reps">${r}</span></div>`).join("");
+  document.querySelectorAll("#lvl-seg button").forEach(b => b.onclick = () => { trainLevel = b.dataset.l; renderTrain(); });
   const saved = store.get("session", null);
   if(saved && !$("#ai-session").innerHTML) $("#ai-session").innerHTML = sessionHTML(saved);
 }
@@ -932,7 +1067,7 @@ function renderSettings(){
 document.querySelectorAll("#set-hand button").forEach(b => b.onclick = () => { settings.hand = b.dataset.v; renderSettings(); });
 $("#btn-save").onclick = () => {
   settings.name = $("#set-name").value.trim(); settings.level = $("#set-level").value; settings.key = $("#set-key").value.trim();
-  store.set("settings", settings); updatePill(); toast("Ajustes guardados");
+  store.set("settings", settings); trainLevel = null; updatePill(); toast("Ajustes guardados");
 };
 $("#btn-export").onclick = () => {
   const data = history.map(({thumb, frame, ...rest}) => rest);

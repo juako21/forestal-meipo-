@@ -1,5 +1,5 @@
 // Service worker de Bandeja IA: app instalable y modelo de pose disponible sin conexión.
-const CACHE = "bandeja-ia-v1";
+const CACHE = "bandeja-ia-v2";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png"];
 
 self.addEventListener("install", e => {
